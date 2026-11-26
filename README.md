@@ -6,6 +6,23 @@
 
 **Control AI coding agents from your phone.** Walk away mid-session. Keep monitoring and responding from Telegram—without losing terminal access.
 
+## Local herdr-core support
+
+This fork lets you continue a Claude or Codex session running in a local `herdr-core` terminal from its Telegram topic. CCGram sends your message to the foreground agent and forwards replies from its transcript. The backend uses the generation 1 terminal API and has been tested with `herdr-core` 0.1.21.
+
+With a local core running and your [Telegram credentials configured](#quick-start), install and run CCGram from this fork:
+
+```bash
+git clone -b codex/herdr-core https://github.com/linyongfu2013/ccgram.git
+cd ccgram
+export CCGRAM_MULTIPLEXER=herdr-core
+uv run ccgram hook --install --provider claude  # use --provider codex for Codex
+uv run ccgram doctor
+uv run ccgram
+```
+
+Start or restart your agent inside a local core terminal after installing its hook. The default `auto` discovery mode picks up recognized local agents. See the [herdr-core guide](docs/guides.md#herdr-core-ccgram_multiplexerherdr-core) for session identity, delivery timeouts, and supported operations.
+
 ## Why CCGram?
 
 AI coding agents run in your terminal. Other Telegram bots wrap agent SDKs into isolated API sessions you can't resume in your terminal. **CCGram is different.** It sits on top of your terminal multiplexer ([tmux](https://github.com/tmux/tmux), [herdr](https://github.com/ogulcancelik/herdr), or [agterm](https://github.com/umputun/agterm)), not any agent SDK. Your agent process stays exactly where it is—your session is the source of truth.
@@ -152,7 +169,7 @@ an already-running window.
 
 ### Herdr setup
 
-**Local herdr-core:** use `CCGRAM_MULTIPLEXER=herdr-core` for the independent generation 1 terminal API (tested with 0.1.21). It supports local agent messages and hook/transcript replies; remote terminals are excluded. See [setup and limits](docs/guides.md#herdr-core-ccgram_multiplexerherdr-core).
+For the generation 1 terminal API, follow the [local herdr-core setup](#local-herdr-core-support).
 
 CCGram supports Herdr protocols **14–22** and uses the public socket API for operations, so a newer CLI can coexist with an older running server. Set `HERDR_SOCKET_PATH` for an explicit endpoint; otherwise `herdr status --json` discovers it. Future protocol numbers are attempted with a warning, extra response fields are tolerated, and required session identities remain strictly validated. Telegram rate limiting uses a protected PTB adapter seam and is therefore tested against and constrained to `python-telegram-bot>=22.8,<22.9`. Install Herdr's integration before launching an agent that needs a native session identity:
 
