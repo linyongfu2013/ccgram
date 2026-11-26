@@ -80,6 +80,8 @@ class Target:
     selected_pane_command: str | None = None
     foreground_argv: tuple[str, ...] = ()
     available: bool = True
+    input_timeout_seconds: float = 10.0
+    supports_paste_without_submit: bool = True
 
     @property
     def foreground_verified(self) -> bool:
@@ -299,6 +301,12 @@ class MultiplexerSessionBackend:
             resume_provider,
             history_provider,
             foreground_argv=tuple(fg.argv) if fg else (),
+            supports_paste_without_submit=getattr(
+                self.mux.capabilities, "supports_paste_without_submit", True
+            ),
+            input_timeout_seconds=getattr(
+                self.mux.capabilities, "input_timeout_seconds", 10.0
+            ),
         )
 
     async def prompt(self, target: Target) -> Prompt | None:

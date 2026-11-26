@@ -54,6 +54,7 @@ def resolve_self_identity(
     *,
     tmux_query: TmuxQuery,
     herdr_query: HerdrQuery | None = None,
+    herdr_core_query: Callable[[str], tuple[str, str] | None] | None = None,
     agterm_query: Callable[[str], tuple[str, str] | None] | None = None,
 ) -> SelfIdentity | None:
     """Resolve the firing window's identity from ``env``.
@@ -63,7 +64,7 @@ def resolve_self_identity(
     Returns None when none is set or the tmux probe fails (today's
     "cannot determine window" path).
 
-    The order is fixed: tmux, then herdr, then agterm. It is a precedence list,
+    Core identity is checked first; then tmux, herdr and agterm. It is a precedence list,
     not a rule about which multiplexer is innermost. tmux is first because it
     is the established path and a herdr pane inside a tmux pane reports the
     tmux identity. agterm is last because its variable is the least specific
@@ -77,6 +78,17 @@ def resolve_self_identity(
     unavailable or the probe has zero or multiple matches; the hook then skips
     the session_map write rather than recording a location as identity.
     """
+    # Core terminals can inherit the locators of the shell that started core.
+    # HC is authoritative here; a failed live probe must never fall through.
+    core_terminal = env.get("HC_TERMINAL_ID", "")
+    if core_terminal:
+        resolved_core = herdr_core_query(core_terminal) if herdr_core_query else None
+        return (
+            SelfIdentity("herdr-core", f"herdr-core:{resolved_core[0]}", *resolved_core)
+            if resolved_core is not None
+            else None
+        )
+
     tmux_pane = env.get("TMUX_PANE", "")
     if tmux_pane:
         resolved = tmux_query(tmux_pane)

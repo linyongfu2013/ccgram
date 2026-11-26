@@ -208,7 +208,7 @@ All settings accept both CLI flags and environment variables. CLI flags take pre
 | `CCGRAM_DIR` / `--config-dir`                         | `~/.ccgram`                    | Config and state directory                                                                           |
 | `CLAUDE_CONFIG_DIR` / `--claude-config-dir`           | `~/.claude`                    | Override Claude config directory (for wrappers like ce, cc-mirror)                                   |
 | `TMUX_SESSION_NAME` / `--tmux-session`                | `ccgram`                       | tmux session name                                                                                    |
-| `CCGRAM_MULTIPLEXER`                                  | `tmux`                         | Terminal multiplexer backend: `tmux` (default), `herdr` or `agterm`                                  |
+| `CCGRAM_MULTIPLEXER`                                  | `tmux`                         | Terminal multiplexer backend: `tmux`, `herdr`, `herdr-core` or `agterm`                                  |
 | `CCGRAM_TOPIC_DISCOVERY` / `--topic-discovery`        | `auto`                         | Automatic topic admission: `auto` or [`marked`](#marked-only-discovery)                              |
 | `CCGRAM_AGTERM_WORKSPACES`                            | `ccgram`                       | agterm only: workspaces ccgram may adopt sessions from (comma-separated; `*` for all)                |
 | `CCGRAM_PROVIDER` / `--provider`                      | `claude`                       | Default agent provider (`claude`, `codex`, `gemini`, `pi`, `shell`)                                  |
@@ -729,6 +729,55 @@ claude     # or: codex, gemini, pi
 ```
 
 The window must be in the ccgram tmux session (configurable via `TMUX_SESSION_NAME`).
+
+### herdr-core (`CCGRAM_MULTIPLEXER=herdr-core`)
+
+This is a separate backend for the local **herdr-core generation 1 API**, tested
+with core 0.1.21. It does not use the older `herdr` workspace/pane socket.
+
+```bash
+herdr-core server status           # start your local core if needed
+uv sync --extra dev
+export CCGRAM_MULTIPLEXER=herdr-core
+uv run ccgram hook --install --provider claude
+# For Codex instead: uv run ccgram hook --install --provider codex
+uv run ccgram doctor
+uv run ccgram                     # TELEGRAM_BOT_TOKEN and ALLOWED_USERS required
+```
+
+Use the same `CCGRAM_DIR` for the bot and agent hooks. Install hooks from this
+checkout so they run its interpreter, rather than an older globally installed
+CCGram. Start or restart the agent after installing hooks. For existing agents,
+a later matching hook with a resolvable transcript can recover a missing mapping.
+The default `CCGRAM_TOPIC_DISCOVERY=auto` discovers recognized local agents;
+marked-only admission is unsupported in this first version. Explicit topic
+binding remains available.
+
+Start Claude, Codex, Gemini or Pi inside a local core terminal, or create an agent
+from CCGram's directory/provider flow. Each local terminal maps to a topic using
+its core identity and terminal address, independent of its display name. Remote
+`machine/tN` terminals are excluded. Bare shells are not offered as agent topics.
+`HC_TERMINAL_ID` takes precedence over inherited tmux/Herdr/agterm locators; a
+failed core identity lookup never falls back to an outer terminal.
+
+Text is sent once using `terminal.send`, including its native Enter. Sends allow
+90 seconds for the core's draft/quiet delay. A timeout or disconnect after dispatch
+is an uncertain delivery: inspect the terminal before resending. A live agent
+check blocks input after a terminal recovers to a shell, but the check and native
+input are not atomic. The terminal ID survives agent changes; identical-command
+restarts cannot be distinguished by this guard. Provider hooks track the separate
+conversation identity.
+
+Replies come from the existing provider hooks and local transcript files, with
+CCGram's normal incremental delivery and restart recovery. Core status is polled;
+status changes are not substituted for replies. Screen/history reads remain
+available; incomplete history is marked truncated, and an incomplete screen is
+not used to infer prompts or permission choices. ANSI fidelity is unavailable.
+
+Version 1 does not support remote agents, bare-shell control, native topic marking,
+workspace picking, pane splitting, or paste without submit (including Pi's special
+follow-up input). Unsupported paste is refused rather than accidentally submitted.
+No global Herdr or agent configuration is changed by selecting this backend.
 
 ### herdr (`CCGRAM_MULTIPLEXER=herdr`)
 

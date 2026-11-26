@@ -21,7 +21,7 @@ from ccgram.multiplexer import UnknownMultiplexerError, get_multiplexer
 from ccgram.multiplexer.base import Multiplexer, MultiplexerCapabilities
 
 # Every backend the contract should hold for. Unregistered names skip.
-CANDIDATE_BACKENDS = ["tmux", "herdr", "agterm"]
+CANDIDATE_BACKENDS = ["tmux", "herdr", "agterm", "herdr-core"]
 
 # The full method surface every backend must expose (Protocol + transitional).
 CONTRACT_METHODS = (

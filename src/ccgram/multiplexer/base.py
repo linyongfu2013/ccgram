@@ -287,6 +287,12 @@ class MultiplexerCapabilities:
     (False) keeps ccgram's own ``git worktree add`` + ``create_window`` path.
     """
 
+    supports_paste_without_submit: bool = True
+    """Literal input without Enter, also used by hook-menu responses."""
+
+    input_timeout_seconds: float = 10.0
+    """Outer action budget, including native draft/quiet waits before input."""
+
     supports_display_name_rebind: bool = True
     """True when a stale topic may be recovered by matching its display name."""
 

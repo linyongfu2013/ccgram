@@ -34,7 +34,7 @@ from typing import Any, Literal, cast
 import aiofiles
 
 from .config import config
-from .herdr_targets import is_herdr_session_target
+from .herdr_targets import is_herdr_session_target, is_herdr_core_target
 from .hooks.state_files import StateFileValidationError, parse_session_map_entry
 from .utils import atomic_write_json, log_throttle_reset, log_throttled
 from .multiplexer.base import canonical_window_id
@@ -152,6 +152,8 @@ def is_backend_window_id(window_id: str) -> bool:
         return is_window_id(window_id)
     if config.multiplexer_name == "herdr":
         return is_herdr_session_target(window_id)
+    if config.multiplexer_name == "herdr-core":
+        return is_herdr_core_target(window_id)
     return bool(window_id)
 
 
@@ -326,8 +328,10 @@ def parse_session_map(raw: dict[str, Any], prefix: str) -> dict[str, dict[str, A
         # guarded-session target is accepted. Raw tab/pane IDs are legacy
         # migration records and must not reach monitor lifecycle processing.
         if (
-            prefix == "herdr:" and not is_herdr_session_target(window_name)
-        ) or not isinstance(info, dict):
+            (prefix == "herdr:" and not is_herdr_session_target(window_name))
+            or (prefix == "herdr-core:" and not is_herdr_core_target(window_name))
+            or not isinstance(info, dict)
+        ):
             continue
         try:
             # parse_session_map_entry is used as a validation gate: it raises
@@ -692,7 +696,9 @@ class SessionMapSync:
         # Its absence from one ``agent.list`` snapshot can be a move, restart,
         # reconnect, or event-loss gap; only a guarded action may classify it
         # unresolved/ambiguous. Never prune it from hook persistence.
-        if config.multiplexer_name == "herdr":
+        # Likewise, another herdr-core endpoint cannot prove that a target on
+        # the previously selected core is gone. Keep its transcript association.
+        if config.multiplexer_name in {"herdr", "herdr-core"}:
             return
 
         map_file = config.session_map_file

@@ -243,7 +243,7 @@ class ActionExecutor:
                 )
                 sent_at = time.time()
                 attempted = True
-                async with asyncio.timeout(10):
+                async with asyncio.timeout(target.input_timeout_seconds):
                     effect = (
                         await self._perform_split(session_id, target)
                         if action.kind == "session.split"
@@ -381,6 +381,13 @@ class ActionExecutor:
                 422,
                 "unsupported_action",
                 "Resume requires the previous conversation in a shell",
+            )
+        if (
+            action.kind == "message.followup"
+            and not target.supports_paste_without_submit
+        ):
+            raise ProtocolError(
+                422, "unsupported_action", "Backend cannot paste without submitting"
             )
         public_kind = {
             "terminal.submit": "terminal.paste",

@@ -42,6 +42,13 @@ def _make_herdr() -> Multiplexer:
     return HerdrManager()
 
 
+def _make_herdr_core() -> Multiplexer:
+    # Lazy: backend construction is I/O-free.
+    from ccgram.multiplexer.herdr_core import HerdrCoreManager
+
+    return HerdrCoreManager()
+
+
 def _make_agterm() -> Multiplexer:
     # Lazy: same reason as herdr — keep the backend out of the registry's
     # import-time deps; the constructor only reads the socket path out of the
@@ -54,6 +61,7 @@ def _make_agterm() -> Multiplexer:
 _FACTORIES: dict[str, Callable[[], Multiplexer]] = {
     "tmux": _make_tmux,
     "herdr": _make_herdr,
+    "herdr-core": _make_herdr_core,
     "agterm": _make_agterm,
 }
 
@@ -90,7 +98,7 @@ def detect_multiplexer_name(env: dict[str, str]) -> str:
     """Detect the active multiplexer backend from environment variables.
 
     Checks backend-specific env vars in priority order and returns the first
-    match. Precedence: herdr > tmux > agterm. Falls back to ``"tmux"`` when
+    match. Precedence: herdr-core > herdr > tmux > agterm. Falls back to ``"tmux"`` when
     none of the backend-specific vars are set.
 
     This is intentionally I/O-free: it only inspects the provided mapping,
@@ -99,6 +107,8 @@ def detect_multiplexer_name(env: dict[str, str]) -> str:
     Used by ``config.Config._init_multiplexer`` when
     ``CCGRAM_MULTIPLEXER=auto`` (the default).
     """
+    if env.get("HC_TERMINAL_ID"):
+        return "herdr-core"
     if env.get("HERDR_PANE_ID"):
         return "herdr"
     if env.get("TMUX_PANE"):

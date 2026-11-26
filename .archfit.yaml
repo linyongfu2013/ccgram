@@ -164,6 +164,8 @@ modules:
     paths:
       - src/ccgram/multiplexer/tmux.py
       - src/ccgram/multiplexer/herdr.py
+      - src/ccgram/multiplexer/herdr_core.py
+      - src/ccgram/multiplexer/herdr_core_rpc.py
       - src/ccgram/multiplexer/herdr_events.py
       - src/ccgram/multiplexer/agterm.py
       - src/ccgram/multiplexer/agterm_panes.py

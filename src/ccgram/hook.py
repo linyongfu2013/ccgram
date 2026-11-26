@@ -1620,8 +1620,12 @@ def _locate_primary_window(
     primary retains ``agterm:<session-uuid>`` while split peers resolve to their
     own guarded target from the live argv snapshot.
     """
+    # Lazy: only core hooks need this adapter; keep ordinary hook startup light.
+    from .multiplexer.herdr_core import hook_target
+
     identity = resolve_self_identity(
         os.environ,
+        herdr_core_query=lambda terminal: hook_target(terminal, provider_name),
         tmux_query=_resolve_window_id,
         herdr_query=lambda workspace_id, pane_id: (
             herdr_target_id
@@ -1639,9 +1643,10 @@ def _locate_primary_window(
             not os.environ.get("TMUX_PANE")
             and not os.environ.get("HERDR_PANE_ID")
             and not os.environ.get("AGTERM_SESSION_ID")
+            and not os.environ.get("HC_TERMINAL_ID")
         ):
             logger.warning(
-                "None of TMUX_PANE, HERDR_PANE_ID or AGTERM_SESSION_ID set, "
+                "None of HC_TERMINAL_ID, TMUX_PANE, HERDR_PANE_ID or AGTERM_SESSION_ID set, "
                 "cannot determine window"
             )
         elif os.environ.get("HERDR_PANE_ID"):
@@ -1732,7 +1737,11 @@ def _herdr_hook_context(
     payload: dict[str, object], detected_provider: str | None
 ) -> tuple[str | None, ProviderName | None, str, str | None, bool, bool]:
     """Resolve Herdr context needed by a hook and report snapshot failure."""
-    if payload.get("transcript_path") or detected_provider not in {None, "pi"}:
+    if (
+        os.environ.get("HC_TERMINAL_ID")
+        or payload.get("transcript_path")
+        or detected_provider not in {None, "pi"}
+    ):
         return detected_provider, None, "", None, False, False
 
     use_herdr_snapshot = bool(
@@ -1981,7 +1990,7 @@ def _process_hook_stdin(
             if normalized.transcript_path
             else herdr_transcript_path
         ),
-        recover_missing=session_window_key.startswith("agterm:"),
+        recover_missing=session_window_key.startswith(("agterm:", "herdr-core:")),
     )
     _write_event(event, normalized.session_id, session_window_key, normalized.data)
     return normalized

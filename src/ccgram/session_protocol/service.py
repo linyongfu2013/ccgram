@@ -209,6 +209,10 @@ class LocalSessionService:
                 or (opened is not None and bool(opened.option_keys))
             )
             and (k != "session.resume" or bool(target.resume_provider))
+            and (
+                target.supports_paste_without_submit
+                or k not in {"terminal.paste", "request.respond"}
+            )
         )
         snapshot = SessionSnapshot(
             session_id,

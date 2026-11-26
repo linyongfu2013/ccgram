@@ -152,6 +152,8 @@ an already-running window.
 
 ### Herdr setup
 
+**Local herdr-core:** use `CCGRAM_MULTIPLEXER=herdr-core` for the independent generation 1 terminal API (tested with 0.1.21). It supports local agent messages and hook/transcript replies; remote terminals are excluded. See [setup and limits](docs/guides.md#herdr-core-ccgram_multiplexerherdr-core).
+
 CCGram supports Herdr protocols **14–22** and uses the public socket API for operations, so a newer CLI can coexist with an older running server. Set `HERDR_SOCKET_PATH` for an explicit endpoint; otherwise `herdr status --json` discovers it. Future protocol numbers are attempted with a warning, extra response fields are tolerated, and required session identities remain strictly validated. Telegram rate limiting uses a protected PTB adapter seam and is therefore tested against and constrained to `python-telegram-bot>=22.8,<22.9`. Install Herdr's integration before launching an agent that needs a native session identity:
 
 ```bash

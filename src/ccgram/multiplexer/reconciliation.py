@@ -7,7 +7,7 @@ import re
 from collections.abc import Callable
 from typing import Protocol, cast
 
-from ..herdr_targets import is_herdr_session_target
+from ..herdr_targets import is_herdr_session_target, is_herdr_core_target
 from ..window_resolver import is_window_id
 from .base import WindowRef, canonical_window_id
 
@@ -20,6 +20,7 @@ _AGTERM_WINDOW_ID_RE = re.compile(
 _BACKEND_WINDOW_ID_VALIDATORS: dict[str, Callable[[str], bool]] = {
     "tmux": is_window_id,
     "herdr": is_herdr_session_target,
+    "herdr-core": is_herdr_core_target,
     "agterm": lambda value: bool(
         _AGTERM_WINDOW_ID_RE.fullmatch(canonical_window_id(value))
     ),

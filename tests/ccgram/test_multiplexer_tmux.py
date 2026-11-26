@@ -54,6 +54,8 @@ def test_capabilities_full_snapshot(mgr: TmuxManager) -> None:
         "supports_workspace_selection": False,
         "native_topic_targets": False,
         "supports_shell_prompt_markers": True,
+        "input_timeout_seconds": 10.0,
+        "supports_paste_without_submit": True,
     }
 
 

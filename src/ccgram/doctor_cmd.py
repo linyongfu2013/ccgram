@@ -91,6 +91,18 @@ def _check_herdr() -> tuple[str, str]:
     return _PASS, f"herdr server reachable{where}"
 
 
+def _check_herdr_core() -> tuple[str, str]:
+    """Check the local core handshake without touching tmux or old Herdr."""
+    # Lazy: resolve through the backend registry only when this check runs.
+    from .multiplexer import get_multiplexer
+
+    try:
+        asyncio.run(get_multiplexer("herdr-core").ensure_session())
+    except OSError as exc:
+        return _FAIL, f"herdr-core unavailable: {exc}"
+    return _PASS, "local herdr-core reachable (generation 1)"
+
+
 def _all_hook_commands(settings: dict) -> list[str]:
     """Flatten every hook command string in a Claude ``settings.json``."""
     return [
@@ -528,6 +540,9 @@ def doctor_main(fix: bool = False) -> None:
         _, _, failed = _run_check(_check_herdr)
         has_failures = has_failures or failed
         _, _, failed = _run_check(_check_herdr_hook_coexistence)
+        has_failures = has_failures or failed
+    elif mux_name == "herdr-core":
+        _, _, failed = _run_check(_check_herdr_core)
         has_failures = has_failures or failed
     elif mux_name == _AGTERM_BACKEND:
         _, _, failed = _run_check(_check_agterm)
